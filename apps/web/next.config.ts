@@ -20,7 +20,12 @@ const DAEMON_ORIGIN = `http://127.0.0.1:${DAEMON_PORT}`;
 // Next.js for a traced standalone server while keeping the sidecar-owned daemon
 // proxy in front of it at runtime.
 const isProd = process.env.NODE_ENV !== 'development';
-const webOutputMode = process.env.OD_WEB_OUTPUT_MODE;
+// Vercel publishes this app as a static export from `out/`, and a project whose
+// Root Directory is `apps/web` never reads the repo-level vercel.json. Ignore
+// the packaged/desktop overrides there so an ambient OD_WEB_OUTPUT_MODE or
+// OD_WEB_DIST_DIR cannot leave the deployment with no `out/` to publish.
+const isVercelDeploy = process.env.VERCEL === '1';
+const webOutputMode = isVercelDeploy ? undefined : process.env.OD_WEB_OUTPUT_MODE;
 const isServerOutput = webOutputMode === 'server' || webOutputMode === 'standalone';
 const shouldStaticExport = isProd && !isServerOutput;
 
@@ -80,7 +85,9 @@ function resolveDistDir(defaultValue: string) {
   return toPosixPath(isAbsolute(configured) ? relative(WEB_ROOT, configured) || '.' : configured);
 }
 
-const DIST_DIR = shouldStaticExport && !process.env.OD_WEB_DIST_DIR
+const distDirOverride = isVercelDeploy ? undefined : process.env.OD_WEB_DIST_DIR;
+
+const DIST_DIR = shouldStaticExport && !distDirOverride
   ? null
   : resolveDistDir('.next');
 

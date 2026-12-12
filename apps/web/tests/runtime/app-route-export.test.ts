@@ -12,6 +12,8 @@ async function loadNextConfig() {
 
 afterEach(() => {
   delete process.env.OD_WEB_DIST_DIR;
+  delete process.env.OD_WEB_OUTPUT_MODE;
+  delete process.env.VERCEL;
   vi.resetModules();
 });
 
@@ -41,5 +43,24 @@ describe('SPA shell export route', () => {
 
     expect(nextConfig.output).toBe('export');
     expect(nextConfig.distDir).toBeUndefined();
+  });
+
+  it('keeps the out/ export on Vercel even when the environment asks for a server runtime', async () => {
+    process.env.VERCEL = '1';
+    process.env.OD_WEB_OUTPUT_MODE = 'server';
+    process.env.OD_WEB_DIST_DIR = resolve(WEB_ROOT, '.tmp', 'vitest-vercel-next');
+
+    const nextConfig = await loadNextConfig();
+
+    expect(nextConfig.output).toBe('export');
+    expect(nextConfig.distDir).toBeUndefined();
+  });
+
+  it('still honors a server runtime outside Vercel', async () => {
+    process.env.OD_WEB_OUTPUT_MODE = 'standalone';
+
+    const nextConfig = await loadNextConfig();
+
+    expect(nextConfig.output).toBe('standalone');
   });
 });
